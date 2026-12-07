@@ -242,6 +242,7 @@
         .toolbar { display:flex; gap:1rem; flex-wrap:wrap; justify-content:flex-end; align-items:center; margin:0 0 1rem; font-size:.65rem; }
         .toolbar button { background:transparent; color:var(--fg-color); border:0; cursor:pointer; font:inherit; }
         .toolbar .sound-toggle { border:1px solid var(--line); padding:.55rem .65rem; color:var(--accent); }
+        .toolbar .sound-toggle[aria-pressed="false"] { opacity:.58; }
         .retro-box { border-color:var(--line); background:var(--panel); box-shadow:none; }
         .retro-box::before,.retro-box::after { width:7px;height:7px;background:var(--accent);box-shadow:none; }
         .retro-box::before { top:-2px;left:-2px; }.retro-box::after { bottom:-2px;right:-2px; }
@@ -326,10 +327,54 @@
             html[data-type="book"] {--display-size:1.45rem;--question-size:1.15rem;--dialogue-size:1.06rem;--answer-size:.84rem;}
             .toolbar {justify-content:flex-end;}
         }
+
+        /* Result profile: independent scales, not parts of a whole. */
+        #result-profile { width:100%; margin:0 0 1.25rem; font-family:var(--interface); min-width:0; }
+        #profile-title { font-family:var(--display); font-size:var(--display-size); line-height:1.6; margin-bottom:1rem; }
+        #profile-bars { display:grid; gap:.8rem; }
+        .profile-row { min-width:0; }
+        .profile-label { display:flex; justify-content:space-between; align-items:baseline; gap:.5rem; font-size:var(--answer-size); line-height:1.5; margin-bottom:.35rem; }
+        .profile-name { overflow-wrap:anywhere; }
+        .profile-value { flex-shrink:0; font-family:var(--mono); font-variant-numeric:tabular-nums; }
+        .profile-track { height:12px; background:var(--bg-color); border:1px solid var(--line); padding:2px; }
+        .profile-fill { height:100%; background:var(--house-colour); }
+        .profile-row.is-selected .profile-name { color:var(--accent); font-weight:700; }
+        .profile-row.is-selected .profile-track { border-color:var(--accent); }
+        #profile-note,#share-status { font-family:var(--mono); font-size:.72rem; line-height:1.55; color:var(--fg-color); opacity:.82; margin-top:.8rem; }
+        .share-actions { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin-top:1rem; }
+        .share-actions .btn-retro { font-family:var(--mono); font-size:.76rem; text-align:center; padding:.65rem .4rem; text-transform:none; }
+        #btn-share { grid-column:1/-1; }
+        #share-fallback { width:100%; margin-top:.7rem; background:var(--bg-color); color:var(--fg-color); border:1px solid var(--line); font: .8rem/1.5 var(--mono); padding:.5rem; resize:vertical; }
+        body[class*="theme-"] #mascot-container { margin-bottom:1rem; }
+        body[class*="theme-"] .pixel-mascot { animation:none; width:64px; height:64px; }
+        @media(max-width:380px) { .share-actions {grid-template-columns:1fr;} }
+        /* One full-screen start gesture, before any dialogue or music. */
+        body.awaiting-start #main-container { visibility:hidden; }
+        #entry-screen { position:fixed; inset:0; z-index:100; width:100%; height:100%; height:100dvh;
+            display:grid; place-items:center; background:var(--bg-color); color:var(--fg-color);
+            border:0; padding:1.5rem; cursor:pointer; text-align:center; font:inherit; }
+        #entry-screen[hidden] { display:none !important; }
+        #entry-screen:focus-visible { outline:1px solid var(--line); outline-offset:-8px; }
+        .entry-content { display:flex; flex-direction:column; align-items:center; gap:1.5rem; max-width:100%; }
+        .entry-hat { width:112px; height:112px; color:var(--accent); }
+        .entry-title { font-family:'Press Start 2P',monospace; font-size:clamp(.85rem,3.5vw,1.55rem); letter-spacing:.04em; }
+        .entry-hint { font-family:'IBM Plex Mono',monospace; font-size:clamp(.8rem,2.5vw,1rem); line-height:1.9; color:var(--accent); }
+        .entry-translations { font-family:'IBM Plex Mono',monospace; font-size:.73rem; opacity:.55; line-height:1.8; }
     </style>
 </head>
-<body>
-    <div class="crt-container w-full max-w-4xl mx-auto" id="main-container">
+<body class="awaiting-start">
+    <button id="entry-screen" type="button" aria-label="Нажми в любом месте, чтобы начать. Click anywhere to begin. Натисни будь-де, щоб почати.">
+        <span class="entry-content">
+            <svg class="entry-hat" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                <path fill="currentColor" d="M7 2H9V3H10V4H9V6H10V8H11V10H12V12H15V14H1V12H2V10H3V8H4V6H5V4H6V3H7Z"/>
+                <path fill="var(--bg-color)" d="M5 9H7V10H5ZM9 9H11V10H9ZM5 11H11V12H5Z"/>
+            </svg>
+            <span class="entry-title">SORTING_SYSTEM.EXE</span>
+            <span class="entry-hint">Нажми в любом месте, чтобы начать</span>
+            <span class="entry-translations" lang="en">Click anywhere to begin<br><span lang="uk">Натисни будь-де, щоб почати</span></span>
+        </span>
+    </button>
+    <div class="crt-container w-full max-w-4xl mx-auto" id="main-container" inert>
         
         <!-- Language Switcher -->
         <div class="toolbar">
@@ -344,7 +389,8 @@
             <button onclick="changeLang('en')" class="lang-btn opacity-50 hover:opacity-100 transition-opacity text-[var(--fg-color)]" lang="en" data-lang="en">EN</button>
             <button onclick="changeLang('uk')" class="lang-btn opacity-50 hover:opacity-100 transition-opacity text-[var(--fg-color)]" lang="uk" data-lang="uk">UA</button>
             <button onclick="changeLang('ru')" class="lang-btn opacity-100 hover:opacity-100 transition-opacity text-[var(--fg-color)]" lang="ru" data-lang="ru">RU</button>
-            <button id="sound-toggle" class="sound-toggle" type="button" onclick="toggleSound()" aria-pressed="false">ЗВУК: ВЫКЛ</button>
+            <button id="sound-toggle" class="sound-toggle" type="button" onclick="toggleSound()" aria-pressed="true">ГОЛОС: ВКЛ</button>
+            <button id="music-toggle" class="sound-toggle" type="button" onclick="toggleMusic()" aria-pressed="true">МУЗЫКА: ВКЛ</button>
         </div>
 
         <!-- НОВАЯ СТРУКТУРА: Две колонки (Слева - Шляпа и диалоги, Справа - Действия) -->
@@ -450,8 +496,21 @@
                     <!-- Пиксельный SVG инжектится сюда -->
                 </div>
 
+                <section id="result-profile" class="hidden" aria-labelledby="profile-title">
+                    <h2 id="profile-title"></h2>
+                    <div id="profile-bars"></div>
+                    <p id="profile-note"></p>
+                    <div class="share-actions">
+                        <button id="btn-share" class="btn-retro" onclick="shareResult()"></button>
+                        <button id="btn-copy" class="btn-retro" onclick="copyResult()"></button>
+                        <button id="btn-image" class="btn-retro" onclick="downloadResult()"></button>
+                    </div>
+                    <textarea id="share-fallback" class="hidden" readonly rows="6"></textarea>
+                    <p id="share-status" class="hidden" role="status" aria-live="polite"></p>
+                </section>
+
                 <!-- Кнопка Перезапуска -->
-                <button id="btn-restart" onclick="location.reload()" class="btn-retro py-4 px-6 w-full hidden transition-opacity duration-300">
+                <button id="btn-restart" onclick="restartTest()" class="btn-retro py-4 px-6 w-full hidden transition-opacity duration-300">
                     > СНЯТЬ ШЛЯПУ (ПОВТОРИТЬ)
                 </button>
 
@@ -461,10 +520,11 @@
 
     <script>
         let currentLang = 'ru';
-        let currentScreen = 'start';
+        let currentScreen = 'entry';
         let testMode = 'short'; 
         let tiedHousesState = [];
         let finalHouse = '';
+        let resultPercentages = null;
 
         const i18n = {
     "title": {
@@ -601,14 +661,14 @@
         }
     },
     "soundOn": {
-        "ru": "ЗВУК: ВКЛ",
-        "en": "SOUND: ON",
-        "uk": "ЗВУК: УВІМК"
+        "ru": "ГОЛОС: ВКЛ",
+        "en": "VOICE: ON",
+        "uk": "ГОЛОС: УВІМК"
     },
     "soundOff": {
-        "ru": "ЗВУК: ВЫКЛ",
-        "en": "SOUND: OFF",
-        "uk": "ЗВУК: ВИМК"
+        "ru": "ГОЛОС: ВЫКЛ",
+        "en": "VOICE: OFF",
+        "uk": "ГОЛОС: ВИМК"
     },
     "soundHint": {
         "ru": "Игровой голос Шляпы",
@@ -703,6 +763,7 @@
             document.documentElement.lang = lang;
             updateTypographyLabels();
             updateSoundButton();
+            updateMusicButton();
             
             document.querySelectorAll('.lang-btn').forEach(btn => {
                 btn.style.opacity = btn.dataset.lang === lang ? '1' : '0.5';
@@ -738,6 +799,7 @@
                 else setTypedText(document.getElementById('tie-breaker-text'), text);
             } else if (currentScreen === 'result') {
                 document.getElementById('result-house').textContent = i18n.houses[finalHouse][lang];
+                renderResultProfile();
                 const text = i18n.descriptions[finalHouse][lang];
                 if (isTyping) typeWriter('result-desc', text, 40, onTypeComplete);
                 else setTypedText(document.getElementById('result-desc'), text);
@@ -2009,7 +2071,7 @@
 
         let audioContext = null;
         let voiceBus = null;
-        let soundEnabled = false;
+        let soundEnabled = true;
         let voiceNodes = new Set();
         let lastVoiceTime = 0;
 
@@ -2019,24 +2081,131 @@
             button.title = i18n.soundHint[currentLang];
             button.setAttribute('aria-pressed', String(soundEnabled));
         }
-        async function toggleSound() {
-            if (soundEnabled) {
-                soundEnabled = false; stopVoice(); updateSoundButton(); return;
-            }
-            try {
-                const Audio = window.AudioContext || window.webkitAudioContext;
-                if (!Audio) return;
-                if (!audioContext) {
-                    audioContext = new Audio();
-                    voiceBus = audioContext.createGain();
-                    voiceBus.gain.value = 0.24;
-                    voiceBus.connect(audioContext.destination);
+        // Hedwig’s Theme (John Williams) — simplified chiptune arrangement of the opening melody.
+        // Melody reference: https://www.elcuartodelpiano.com/wp-content/uploads/2020/10/JohnWilliams-HedwigsTheme-HPotter-ElcuartoDelPiano-web.pdf
+        const musicLabels = {
+            ru:{on:'МУЗЫКА: ВКЛ',off:'МУЗЫКА: ВЫКЛ',hint:'Непрерывная фоновая музыка',unlock:'♪ Нажми, чтобы услышать музыку',voice:'♪ Нажми, чтобы услышать голос Шляпы'},
+            en:{on:'MUSIC: ON',off:'MUSIC: OFF',hint:'Continuous background music',unlock:'♪ Click to hear the music',voice:'♪ Click to hear the Hat’s voice'},
+            uk:{on:'МУЗИКА: УВІМК',off:'МУЗИКА: ВИМК',hint:'Безперервна фонова музика',unlock:'♪ Натисни, щоб почути музику',voice:'♪ Натисни, щоб почути голос Капелюха'}
+        };
+        let musicEnabled = true;
+        let musicTrack = null;
+        function updateMusicButton(){
+            const labels=musicLabels[currentLang], button=document.getElementById('music-toggle');
+            button.textContent=musicEnabled?labels.on:labels.off;
+            button.title=labels.hint;
+            button.setAttribute('aria-pressed',String(musicEnabled));
+
+        }
+        // A single sample-accurate loop. The final eighth note is the pickup
+        // to the first bar; playback starts at that pickup and wraps naturally.
+        const themeBars = [
+          [[64,3],[67,1],[66,2]], [[64,4],[71,2]], [[69,6]], [[66,6]],
+          [[64,3],[67,1],[66,2]], [[63,4],[65,2]], [[59,6]], [[59,4],[59,2]],
+          [[64,3],[67,1],[66,2]], [[64,4],[71,2]], [[74,4],[73,2]], [[72,4],[68,2]],
+          [[72,3],[71,1],[70,2]], [[58,4],[67,2]], [[64,6]], [[64,4],[67,2]],
+          [[71,4],[67,2]], [[71,4],[67,2]], [[72,4],[71,2]], [[70,4],[66,2]],
+          [[67,3],[71,1],[70,2]], [[58,4],[59,2]], [[71,6]], [[71,4],[67,2]],
+          [[71,4],[67,2]], [[71,4],[67,2]], [[74,4],[73,2]], [[72,4],[68,2]],
+          [[72,3],[71,1],[70,2]], [[58,4],[67,2]], [[64,6]], [[64,4],[59,2]]
+        ];
+        const themeHarmony = [
+          [40,47,55],[40,47,55],[40,47,55],[40,47,55],
+          [40,47,55],[39,46,54],[40,47,55],[40,47,55],
+          [40,47,55],[40,47,55],[43,50,58],[41,48,56],
+          [45,52,60],[42,49,58],[40,47,55],[40,47,55],
+          [40,47,55],[40,47,55],[45,52,60],[42,49,58],
+          [43,50,59],[47,54,63],[40,47,55],[40,47,55],
+          [40,47,55],[40,47,55],[43,50,58],[41,48,56],
+          [45,52,60],[42,49,58],[40,47,55],[40,47,55]
+        ];
+        const themeRate=22050, themeStepFrames=3600;
+        let themeBuffer=null;
+        function buildThemeBuffer(){
+            if(themeBuffer)return themeBuffer;
+            const N=themeBars.length*6*themeStepFrames;
+            const buffer=audioContext.createBuffer(1,N,themeRate), data=buffer.getChannelData(0);
+            const tau=2*Math.PI;
+            function tone(pitch,step,steps,amp,voice){
+                const start=step*themeStepFrames, count=steps*themeStepFrames;
+                const freq=440*Math.pow(2,(pitch-69)/12), dur=count/themeRate;
+                for(let j=0;j<count;j++){
+                    const t=j/themeRate, phase=tau*freq*t;
+                    const attack=Math.min(1,t/.009), release=Math.min(1,(dur-t)/.045);
+                    let sample;
+                    if(voice==='lead'){
+                        // Rounded 8-bit pulse timbre, with a quiet celesta overtone.
+                        sample=(Math.sin(phase)+.22*Math.sin(3*phase)+.09*Math.sin(5*phase))*.72;
+                        sample+=.19*Math.exp(-t*7)*Math.sin(phase*2);
+                        sample*=.69+.31*Math.exp(-t*4);
+                    }else if(voice==='bass'){
+                        sample=.87*Math.sin(phase)-.10*Math.sin(3*phase);
+                    }else{
+                        sample=(Math.sin(phase)+.21*Math.sin(2*phase))*Math.exp(-t*8);
+                    }
+                    data[(start+j)%N]+=amp*attack*release*sample;
                 }
-                await audioContext.resume();
-                soundEnabled = audioContext.state === 'running';
-                updateSoundButton();
-                if (soundEnabled) voiceSyllable(5, true);
-            } catch (err) { soundEnabled = false; updateSoundButton(); }
+            }
+            for(let i=0;i<themeBars.length;i++){
+                let offset=i*6;
+                for(let k=0;k<themeBars[i].length;k++){
+                    const [pitch,duration]=themeBars[i][k];
+                    // Join the original sustained notes across bar lines.
+                    const tied=[6,14,22,30].includes(i)&&k===0;
+                    const continuation=[7,15,23,31].includes(i)&&k===0;
+                    if(!continuation)tone(pitch+12,offset,duration+(tied?4:0),.45,'lead');
+                    offset+=duration;
+                }
+                const [root,fifth,third]=themeHarmony[i], at=i*6;
+                tone(root,at,6,.17,'bass');
+                tone(fifth,at+2,2,.055,'bell');
+                tone(third,at+4,2,.055,'bell');
+            }
+            themeBuffer=buffer;return buffer;
+        }
+        function syncMusic(){
+            if(audioContext?.state!=='running')return;
+            if(!musicTrack){
+                if(!musicEnabled)return;
+                const bus=audioContext.createGain();bus.gain.value=0;bus.connect(audioContext.destination);
+                const source=audioContext.createBufferSource();source.buffer=buildThemeBuffer();source.loop=true;
+                source.loopStart=0;source.loopEnd=source.buffer.duration;source.connect(bus);
+                const pickup=2*themeStepFrames/themeRate;
+                source.start(0,source.buffer.duration-pickup);
+                musicTrack={source,bus};
+            }
+            const t=audioContext.currentTime,g=musicTrack.bus.gain;
+            if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else{const v=g.value;g.cancelScheduledValues(t);g.setValueAtTime(v,t);}
+            g.linearRampToValueAtTime(musicEnabled?.08:0,t+.12);
+        }
+        // Both audio switches default to on. Browser autoplay rules still apply.
+        async function unlockAudio(){
+            if(!soundEnabled&&!musicEnabled)return false;
+            try{
+                const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return false;
+                if(!audioContext){audioContext=new Audio();voiceBus=audioContext.createGain();voiceBus.gain.value=.24;voiceBus.connect(audioContext.destination);}
+                if(audioContext.state!=='running')await audioContext.resume();
+                if(audioContext.state==='running'){syncMusic();return true;}
+            }catch(_){}return false;
+        }
+        function unlockOnGesture(event){
+            if(currentScreen==='entry')return;
+            if(event.target.closest?.('#sound-toggle,#music-toggle'))return;
+            if((soundEnabled||musicEnabled)&&audioContext?.state!=='running')void unlockAudio();
+        }
+        document.addEventListener('click',unlockOnGesture,true);
+        document.addEventListener('keydown',unlockOnGesture,true);
+        document.addEventListener('pointerup',unlockOnGesture,true);
+        // Screen changes and tab visibility do not restart the audio source.
+        async function toggleMusic(){
+            musicEnabled=!musicEnabled;updateMusicButton();
+            if(!musicEnabled){syncMusic();return;}
+            if(await unlockAudio())syncMusic();
+        }
+        async function toggleSound(){
+            soundEnabled=!soundEnabled;updateSoundButton();updateMusicButton();
+            if(!soundEnabled){stopVoice();if(musicEnabled)void unlockAudio();return;}
+            if(await unlockAudio())voiceSyllable(5,true);
         }
         function stopVoice() {
             for (const node of voiceNodes) { try { node.stop(); } catch {} }
@@ -2067,7 +2236,7 @@
             osc.onended = () => { voiceNodes.delete(osc); voiceNodes.delete(overtone); envelope.disconnect(); };
         }
         function speakGlyph(text, i) {
-            if (!soundEnabled || !audioContext || i < 1) return;
+            if (!soundEnabled || !audioContext || audioContext.state !== 'running' || i < 1) return;
             const ch = text[i-1];
             if (!ch || !/\p{L}/u.test(ch)) return;
             const t = audioContext.currentTime;
@@ -2082,6 +2251,7 @@
             element.replaceChildren(document.createTextNode(value), cursor);
         }
         updateSoundButton();
+        updateMusicButton();
 
         let typeInterval;
         let isTyping = false;
@@ -2138,9 +2308,30 @@
             if (isTyping) finishTyping();
         });
 
-        window.onload = () => {
-            initTypography();
+        // The initial click is the only start gate. Keep it outside the quiz so
+        // the click cannot also skip the opening dialogue.
+        let entryStarting = false;
+        const entryScreen = document.getElementById('entry-screen');
+        async function beginExperience(){
+            if(entryStarting || currentScreen !== 'entry')return;
+            entryStarting = true;
+            // resume() is requested synchronously within the trusted click.
+            // Wait for audio to be ready before starting the first typed glyph.
+            try { await Promise.race([unlockAudio(), new Promise(resolve => setTimeout(resolve, 1500))]); }
+            finally {
+                entryScreen.hidden = true;
+                document.body.classList.remove('awaiting-start');
+                document.getElementById('main-container').inert = false;
+                showStartScreen();
+            }
+        }
+        initTypography();
+        entryScreen.addEventListener('click', beginExperience);
+        // Native button activation supports Enter and Space as well as taps.
+        entryScreen.focus({preventScroll:true});
+        function showStartScreen(){
             currentScreen = 'start';
+            updateMusicButton();
             for (const [id,key] of [['title-text','title'],['btn-restart','restartBtn'],['btn-back','backBtn'],['verdict-prefix','verdictPrefix'],['tie-title','tieTitle']]) document.getElementById(id).textContent = i18n[key][currentLang];
             for (let i=0;i<5;i++) document.getElementById(`ans-btn-${i}`).textContent = i18n.answers[i][currentLang];
             updateModeLabels();
@@ -2155,7 +2346,20 @@
                 startBtn.inert = false;
                 startBtn.querySelectorAll('button').forEach(button => button.disabled = false);
             });
-        };
+        }
+
+        function restartTest(){
+            if(currentScreen!=='result'||isTyping)return;
+            document.body.classList.remove('theme-gryffindor','theme-slytherin','theme-ravenclaw','theme-hufflepuff');
+            for(const id of ['text-quiz','text-tie','text-result','answers-container','tie-breaker-options','mascot-container','result-profile','btn-restart','share-status','share-fallback']){
+                document.getElementById(id).classList.add('hidden');
+            }
+            const mascot=document.getElementById('mascot-container');mascot.classList.remove('opacity-100');mascot.classList.add('opacity-0');
+            document.getElementById('text-start').classList.remove('hidden');
+            document.getElementById('progress-bar').style.width='0%';
+            tiedHousesState=[];finalHouse='';resultPercentages=null;currentQuestionIndex=0;answers=[];history=[];questions=[];
+            showStartScreen();
+        }
 
         function shuffle(array) {
             let currentIndex = array.length, randomIndex;
@@ -2176,6 +2380,7 @@
             if (currentScreen !== 'start' || isTyping || !['short', 'long'].includes(mode)) return;
             testMode = mode;
             currentScreen = 'quiz';
+            updateMusicButton();
             currentQuestionIndex = 0;
             answers = [];
             history = [];
@@ -2290,6 +2495,8 @@
                 H: (maxScores.H > 0) ? (scores.H / maxScores.H) * 100 : 0
             };
 
+            resultPercentages = percentages;
+
             // Compare exact score ratios using integer cross-multiplication.
             // A choice is offered only to houses tied for first place.
             const houses = Object.keys(scores).filter(h => maxScores[h] > 0);
@@ -2347,6 +2554,95 @@
             });
         }
 
+
+        const profileColours = {G:'#d19487',S:'#9ab8a4',R:'#9eb6d2',H:'#d3bb81'};
+        const profileOrder = ['G','S','R','H'];
+        const profileLabels = {
+            ru:{title:'ПРОФИЛЬ ФАКУЛЬТЕТОВ',note:'Каждый факультет оценивается отдельно по шкале 0–100%. Сумма не обязана равняться 100%.',share:'> ПОДЕЛИТЬСЯ РЕЗУЛЬТАТОМ',copy:'Копировать текст',image:'Сохранить PNG',copied:'Результат скопирован.',manual:'Выдели и скопируй текст ниже.',error:'Не удалось создать изображение.',shareTitle:'Моё распределение в Хогвартсе',short:'Короткий тест · 40 вопросов',long:'Длинный тест · 80 вопросов',selected:'выбранный факультет',foot:'Независимые шкалы 0–100% · не доли от общей суммы'},
+            en:{title:'HOUSE PROFILE',note:'Each house is scored independently on a 0–100% scale. The scores need not add up to 100%.',share:'> SHARE RESULT',copy:'Copy text',image:'Save PNG',copied:'Result copied.',manual:'Select and copy the text below.',error:'Could not create the image.',shareTitle:'My Hogwarts sorting result',short:'Short test · 40 questions',long:'Extended test · 80 questions',selected:'selected house',foot:'Independent 0–100% scales · not shares of a total'},
+            uk:{title:'ПРОФІЛЬ ГУРТОЖИТКІВ',note:'Кожен гуртожиток оцінюється окремо за шкалою 0–100%. Сума не обов’язково дорівнює 100%.',share:'> ПОДІЛИТИСЯ РЕЗУЛЬТАТОМ',copy:'Копіювати текст',image:'Зберегти PNG',copied:'Результат скопійовано.',manual:'Виділи й скопіюй текст нижче.',error:'Не вдалося створити зображення.',shareTitle:'Мій розподіл у Гоґвортсі',short:'Короткий тест · 40 запитань',long:'Довгий тест · 80 запитань',selected:'обраний гуртожиток',foot:'Незалежні шкали 0–100% · не частки від загальної суми'}
+        };
+        function profilePercent(h, lang=currentLang) {
+            return new Intl.NumberFormat(lang === 'en' ? 'en-GB' : lang, {maximumFractionDigits:2}).format(resultPercentages[h])+'%';
+        }
+        function renderResultProfile() {
+            if (!resultPercentages || !finalHouse) return;
+            const l = profileLabels[currentLang];
+            for (const [id,key] of [['profile-title','title'],['profile-note','note'],['btn-share','share'],['btn-copy','copy'],['btn-image','image']]) document.getElementById(id).textContent=l[key];
+            const bars=document.getElementById('profile-bars');
+            bars.replaceChildren();
+            for (const h of profileOrder) {
+                const row=document.createElement('div'); row.className='profile-row'+(h===finalHouse?' is-selected':'');
+                row.style.setProperty('--house-colour',profileColours[h]);
+                const label=document.createElement('div'); label.className='profile-label';
+                const name=document.createElement('span'); name.className='profile-name'; name.textContent=i18n.houses[h][currentLang]+(h===finalHouse?' *':'');
+                if(h===finalHouse) name.setAttribute('aria-label',i18n.houses[h][currentLang]+', '+l.selected);
+                const value=document.createElement('span'); value.className='profile-value'; value.textContent=profilePercent(h);
+                label.append(name,value);
+                const track=document.createElement('div'); track.className='profile-track'; track.setAttribute('role','meter'); track.setAttribute('aria-label',i18n.houses[h][currentLang]); track.setAttribute('aria-valuemin','0'); track.setAttribute('aria-valuemax','100'); track.setAttribute('aria-valuenow',String(resultPercentages[h]));
+                const fill=document.createElement('div'); fill.className='profile-fill'; fill.style.width=resultPercentages[h]+'%'; track.append(fill); row.append(label,track); bars.append(row);
+            }
+            document.getElementById('share-fallback').classList.add('hidden');
+            document.getElementById('share-status').classList.add('hidden');
+        }
+        function resultText() {
+            const l=profileLabels[currentLang];
+            return ['SORTING_SYSTEM.EXE',l.shareTitle+': '+i18n.houses[finalHouse][currentLang],l[testMode],'',...profileOrder.map(h=>i18n.houses[h][currentLang]+': '+profilePercent(h)), '',l.note].join('\n');
+        }
+        function shareStatus(message) {
+            const el=document.getElementById('share-status'); el.textContent=message; el.classList.remove('hidden');
+        }
+        async function copyResult() {
+            const l=profileLabels[currentLang]; const text=resultText();
+            const field=document.getElementById('share-fallback'); field.classList.add('hidden');
+            try { if(!navigator.clipboard) throw Error('clipboard unavailable'); await navigator.clipboard.writeText(text); shareStatus(l.copied); return; } catch(_) {}
+            field.value=text; field.classList.remove('hidden'); field.focus(); field.select();
+            try { if(document.execCommand('copy')) {field.classList.add('hidden');shareStatus(l.copied);return;} } catch(_) {}
+            shareStatus(l.manual);
+        }
+        async function shareResult() {
+            const l=profileLabels[currentLang];
+            if(navigator.share) {
+                try { await navigator.share({title:l.shareTitle,text:resultText()}); return; } catch(e) { if(e.name==='AbortError') return; }
+            }
+            await copyResult();
+        }
+        function makeResultCanvas() {
+            const canvas=document.createElement('canvas'); canvas.width=1080;canvas.height=1080;
+            const ctx=canvas.getContext('2d'); const l=profileLabels[currentLang];
+            const style=getComputedStyle(document.body), css=n=>style.getPropertyValue(n).trim();
+            const bg=css('--bg-color'),panel=css('--panel'),fg=css('--fg-color'),accent=css('--accent'),line=css('--line');
+            const mono='"IBM Plex Mono", "DejaVu Sans Mono", monospace';
+            ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1080);ctx.fillStyle=panel;ctx.fillRect(36,36,1008,1008);
+            ctx.strokeStyle=line;ctx.lineWidth=2;ctx.strokeRect(36,36,1008,1008);
+            ctx.fillStyle=accent;ctx.fillRect(36,36,14,14);ctx.fillRect(1030,1030,14,14);
+            ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle=fg;ctx.font='24px '+mono;ctx.fillText('SORTING_SYSTEM.EXE',80,93);
+            ctx.fillStyle=accent;ctx.font='24px '+mono;ctx.fillText(l[testMode],80,137);
+            ctx.fillStyle=fg;ctx.font='26px '+mono;ctx.fillText(l.shareTitle,80,202);
+            ctx.fillStyle=accent;ctx.font='bold 55px '+mono;ctx.fillText(i18n.houses[finalHouse][currentLang],80,276,780);
+            const mascot=document.querySelector('#mascot-container svg');
+            if(mascot) for(const rect of mascot.querySelectorAll('rect')) {
+                ctx.fillStyle=rect.getAttribute('fill')==='var(--bg-color)'?panel:accent;
+                ctx.fillRect(868+Number(rect.getAttribute('x'))*8,190+Number(rect.getAttribute('y'))*8,Number(rect.getAttribute('width'))*8,Number(rect.getAttribute('height'))*8);
+            }
+            ctx.strokeStyle=line;ctx.beginPath();ctx.moveTo(80,340);ctx.lineTo(1000,340);ctx.stroke();
+            ctx.fillStyle=fg;ctx.font='24px '+mono;ctx.fillText(l.title,80,390);
+            profileOrder.forEach((h,i)=>{
+                const y=465+i*116;ctx.font=(h===finalHouse?'bold ':'')+'28px '+mono;ctx.fillStyle=h===finalHouse?accent:fg;ctx.textAlign='left';ctx.fillText(i18n.houses[h][currentLang]+(h===finalHouse?' *':''),80,y);
+                ctx.textAlign='right';ctx.fillText(profilePercent(h),1000,y);ctx.textAlign='left';
+                ctx.fillStyle=bg;ctx.fillRect(80,y+28,920,21);ctx.strokeStyle=h===finalHouse?accent:line;ctx.strokeRect(80,y+28,920,21);
+                ctx.fillStyle=profileColours[h];ctx.fillRect(83,y+31,914*resultPercentages[h]/100,15);
+            });
+            ctx.fillStyle=fg;ctx.font='20px '+mono;ctx.textAlign='left';ctx.fillText(l.foot,80,972,920);
+            return canvas;
+        }
+        function downloadResult() {
+            try { makeResultCanvas().toBlob(blob=>{
+                if(!blob){shareStatus(profileLabels[currentLang].error);return;}
+                const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='sorting-result-'+finalHouse.toLowerCase()+'-'+testMode+'.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+            },'image/png'); } catch(_) {shareStatus(profileLabels[currentLang].error);}
+        }
+
         function showResultScreen(winnerHouse) {
             currentScreen = 'result';
             finalHouse = winnerHouse;
@@ -2384,6 +2680,8 @@
                 // Проявляем пиксельного маскота вместе с кнопкой
                 mascotContainer.classList.remove('opacity-0');
                 mascotContainer.classList.add('opacity-100');
+                renderResultProfile();
+                document.getElementById('result-profile').classList.remove('hidden');
             });
         }
     </script>
