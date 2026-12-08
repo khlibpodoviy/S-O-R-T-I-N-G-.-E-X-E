@@ -348,13 +348,22 @@
         body[class*="theme-"] #mascot-container { margin-bottom:1rem; }
         body[class*="theme-"] .pixel-mascot { animation:none; width:64px; height:64px; }
         @media(max-width:380px) { .share-actions {grid-template-columns:1fr;} }
-        /* One full-screen start gesture, before any dialogue or music. */
+        /* Language selection is the initial audio-unlocking gesture. */
         body.awaiting-start #main-container { visibility:hidden; }
         #entry-screen { position:fixed; inset:0; z-index:100; width:100%; height:100%; height:100dvh;
             display:grid; place-items:center; background:var(--bg-color); color:var(--fg-color);
-            border:0; padding:1.5rem; cursor:pointer; text-align:center; font:inherit; }
+            border:0; padding:1.5rem; overflow-y:auto; text-align:center; font:inherit; }
         #entry-screen[hidden] { display:none !important; }
-        #entry-screen:focus-visible { outline:1px solid var(--line); outline-offset:-8px; }
+        .entry-languages { display:grid; gap:.65rem; width:min(100%, 19rem); }
+        .entry-language { display:flex; align-items:center; justify-content:space-between; gap:1rem;
+            padding:.85rem 1rem; border:1px solid var(--line); background:var(--panel); color:var(--fg-color);
+            font:500 1rem/1.5 'IBM Plex Mono',monospace; cursor:pointer; text-align:left; }
+        .entry-language:hover { border-color:var(--accent); color:var(--accent); }
+        .entry-language:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+        .entry-language:disabled { opacity:.65; cursor:wait; }
+        .entry-code { font-size:.72rem; opacity:.68; }
+        @media(max-height:530px) { .entry-content { gap:.8rem; } .entry-hat { width:72px; height:72px; } }
+
         .entry-content { display:flex; flex-direction:column; align-items:center; gap:1.5rem; max-width:100%; }
         .entry-hat { width:112px; height:112px; color:var(--accent); }
         .entry-title { font-family:'Press Start 2P',monospace; font-size:clamp(.85rem,3.5vw,1.55rem); letter-spacing:.04em; }
@@ -363,17 +372,24 @@
     </style>
 </head>
 <body class="awaiting-start">
-    <button id="entry-screen" type="button" aria-label="Нажми в любом месте, чтобы начать. Click anywhere to begin. Натисни будь-де, щоб почати.">
-        <span class="entry-content">
+    <section id="entry-screen" aria-labelledby="entry-language-heading">
+        <div class="entry-content">
             <svg class="entry-hat" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
                 <path fill="currentColor" d="M7 2H9V3H10V4H9V6H10V8H11V10H12V12H15V14H1V12H2V10H3V8H4V6H5V4H6V3H7Z"/>
                 <path fill="var(--bg-color)" d="M5 9H7V10H5ZM9 9H11V10H9ZM5 11H11V12H5Z"/>
             </svg>
             <span class="entry-title">SORTING_SYSTEM.EXE</span>
-            <span class="entry-hint">Нажми в любом месте, чтобы начать</span>
-            <span class="entry-translations" lang="en">Click anywhere to begin<br><span lang="uk">Натисни будь-де, щоб почати</span></span>
-        </span>
-    </button>
+            <div id="entry-language-heading" class="entry-hint">
+                <span lang="en">Choose your language</span><br>
+                <span class="entry-translations"><span lang="uk">Обери мову</span> / <span lang="ru">Выбери язык</span></span>
+            </div>
+            <div class="entry-languages">
+                <button class="entry-language" type="button" data-entry-lang="en" lang="en">English <span class="entry-code">EN</span></button>
+                <button class="entry-language" type="button" data-entry-lang="uk" lang="uk">Українська <span class="entry-code">UA</span></button>
+                <button class="entry-language" type="button" data-entry-lang="ru" lang="ru">Русский <span class="entry-code">RU</span></button>
+            </div>
+        </div>
+    </section>
     <div class="crt-container w-full max-w-4xl mx-auto" id="main-container" inert>
         
         <!-- Language Switcher -->
@@ -2090,6 +2106,9 @@
         };
         let musicEnabled = true;
         let musicTrack = null;
+        const MUSIC_IDLE_GAIN = 0.018;
+        const MUSIC_TALK_GAIN = 0.0042;
+        const HAT_VOICE_GAIN = 0.72;
         function updateMusicButton(){
             const labels=musicLabels[currentLang], button=document.getElementById('music-toggle');
             button.textContent=musicEnabled?labels.on:labels.off;
@@ -2175,15 +2194,33 @@
                 musicTrack={source,bus};
             }
             const t=audioContext.currentTime,g=musicTrack.bus.gain;
-            if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else{const v=g.value;g.cancelScheduledValues(t);g.setValueAtTime(v,t);}
-            g.linearRampToValueAtTime(musicEnabled?.08:0,t+.12);
+            const target=musicEnabled ? (isTyping && soundEnabled ? MUSIC_TALK_GAIN : MUSIC_IDLE_GAIN) : 0;
+            if(musicTrack.target===target)return;
+            const previousTarget=musicTrack.target;
+            musicTrack.target=target;
+            const heldLevel=g.value;
+            if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else{g.cancelScheduledValues(t);g.setValueAtTime(heldLevel,t);}
+            // Leave a quiet tail after speech, then rise with a smoothstep
+            // envelope rather than an immediately audible linear ramp.
+            if(musicEnabled && target===MUSIC_IDLE_GAIN && previousTarget===MUSIC_TALK_GAIN){
+                const start=heldLevel;
+                const delay=.8, duration=5.5, segments=55;
+                g.setValueAtTime(start,t+delay);
+                for(let i=1;i<=segments;i++){
+                    const x=i/segments, eased=x*x*(3-2*x);
+                    g.linearRampToValueAtTime(start+(target-start)*eased,t+delay+duration*x);
+                }
+            }else{
+                const duration=!musicEnabled ? .18 : (previousTarget===undefined || previousTarget===0) ? .45 : .25;
+                g.linearRampToValueAtTime(target,t+duration);
+            }
         }
         // Both audio switches default to on. Browser autoplay rules still apply.
         async function unlockAudio(){
             if(!soundEnabled&&!musicEnabled)return false;
             try{
                 const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return false;
-                if(!audioContext){audioContext=new Audio();voiceBus=audioContext.createGain();voiceBus.gain.value=.24;voiceBus.connect(audioContext.destination);}
+                if(!audioContext){audioContext=new Audio();voiceBus=audioContext.createGain();voiceBus.gain.value=HAT_VOICE_GAIN;voiceBus.connect(audioContext.destination);}
                 if(audioContext.state!=='running')await audioContext.resume();
                 if(audioContext.state==='running'){syncMusic();return true;}
             }catch(_){}return false;
@@ -2203,7 +2240,7 @@
             if(await unlockAudio())syncMusic();
         }
         async function toggleSound(){
-            soundEnabled=!soundEnabled;updateSoundButton();updateMusicButton();
+            soundEnabled=!soundEnabled;updateSoundButton();updateMusicButton();syncMusic();
             if(!soundEnabled){stopVoice();if(musicEnabled)void unlockAudio();return;}
             if(await unlockAudio())voiceSyllable(5,true);
         }
@@ -2267,6 +2304,7 @@
             currentFullText = text;
             onTypeComplete = callback;
             isTyping = true;
+            syncMusic();
             
             if (hat) hat.classList.add('is-talking');
             
@@ -2297,6 +2335,7 @@
                 stopVoice();
             }
             isTyping = false;
+            syncMusic();
             const callback = onTypeComplete;
             onTypeComplete = null;
             if (callback) callback();
@@ -2308,13 +2347,15 @@
             if (isTyping) finishTyping();
         });
 
-        // The initial click is the only start gate. Keep it outside the quiz so
-        // the click cannot also skip the opening dialogue.
+        // The initial language choice unlocks audio and starts the greeting.
+        // Keep it outside the quiz so it cannot also skip the opening dialogue.
         let entryStarting = false;
         const entryScreen = document.getElementById('entry-screen');
-        async function beginExperience(){
-            if(entryStarting || currentScreen !== 'entry')return;
+        async function beginExperience(lang){
+            if(entryStarting || currentScreen !== 'entry' || !['en','uk','ru'].includes(lang))return;
             entryStarting = true;
+            changeLang(lang);
+            entryScreen.querySelectorAll('button').forEach(button => button.disabled = true);
             // resume() is requested synchronously within the trusted click.
             // Wait for audio to be ready before starting the first typed glyph.
             try { await Promise.race([unlockAudio(), new Promise(resolve => setTimeout(resolve, 1500))]); }
@@ -2326,9 +2367,10 @@
             }
         }
         initTypography();
-        entryScreen.addEventListener('click', beginExperience);
+        entryScreen.querySelectorAll('[data-entry-lang]').forEach(button => {
+            button.addEventListener('click', () => beginExperience(button.dataset.entryLang));
+        });
         // Native button activation supports Enter and Space as well as taps.
-        entryScreen.focus({preventScroll:true});
         function showStartScreen(){
             currentScreen = 'start';
             updateMusicButton();
